@@ -1,7 +1,9 @@
 "use client"
 
-import {useId, useState, type FormEvent} from "react"
+import {useId, useRef, useState, type FormEvent} from "react"
 import {brand, contact} from "@/content/site"
+import {track} from "./analytics"
+import Honeypot from "./Honeypot"
 import styles from "./ContactForm.module.css"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -44,11 +46,16 @@ export default function ContactForm({
   const id = useId()
   const [state, setState] = useState<Status>("idle")
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
+  const started = useRef(false)
 
   /** Rechecks a field the visitor is fixing, so its message clears once it's right. */
   function handleInput(event: FormEvent<HTMLFormElement>) {
     const field = event.target as FieldElement
     const name = field.name as FieldName
+    if (!started.current) {
+      started.current = true
+      track("form-start", {form: contact.formName, page})
+    }
     if (errors[name]) setErrors((current) => ({...current, [name]: checkField(field)}))
   }
 
@@ -70,10 +77,13 @@ export default function ContactForm({
         headers: {"Content-Type": "application/x-www-form-urlencoded"},
         body: new URLSearchParams(body).toString(),
       })
-      setState(response.ok ? "sent" : "error")
-      if (response.ok) onSent()
-    } catch {
+      if (!response.ok) throw new Error(String(response.status))
+      setState("sent")
+      track("form-submit", {form: contact.formName, page})
+      onSent()
+    } catch (error) {
       setState("error")
+      track("form-error", {form: contact.formName, page, reason: error instanceof Error ? error.message : "unknown"})
     }
   }
 
@@ -101,11 +111,7 @@ export default function ContactForm({
       <form name={contact.formName} className={styles.form} noValidate onInput={handleInput} onSubmit={handleSubmit}>
         <input type="hidden" name="form-name" value={contact.formName} />
         <input type="hidden" name="page" value={page} />
-        <p hidden>
-          <label>
-            Leave this empty: <input name="bot-field" tabIndex={-1} autoComplete="off" />
-          </label>
-        </p>
+        <Honeypot />
 
         <div className={styles.row}>
           <div className={styles.field}>

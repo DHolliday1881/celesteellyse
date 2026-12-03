@@ -2,6 +2,8 @@
 
 import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from "react"
 import {booking, calLink, defaultAnswers, fieldNames, type IntakeField, type IntakeForm as Form, type SessionChoice} from "@/content/booking"
+import {track} from "../analytics"
+import Honeypot, {HONEYPOT_FIELD} from "../Honeypot"
 import CalEmbed from "./CalEmbed"
 import {MAX_REQUEST_BYTES, preparePhoto, type PreparedPhoto} from "./photo"
 import styles from "./IntakeForm.module.css"
@@ -88,6 +90,7 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
   const [choice, setChoice] = useState(initialChoice)
   const [failure, setFailure] = useState<"send" | "tooLarge">("send")
   const restored = useRef(false)
+  const tracked = useRef(false)
 
   const total = form.pages.length
   const fields = form.pages[page].fields
@@ -172,7 +175,7 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
   async function send() {
     const body = new FormData()
     body.append("form-name", form.formName)
-    body.append("bot-field", honeypot.current?.value ?? "")
+    body.append(HONEYPOT_FIELD, honeypot.current?.value ?? "")
     for (const field of inputs) {
       const photo = photos[field.name]
       if (field.kind === "photo") {
@@ -186,6 +189,7 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
     if (size > MAX_REQUEST_BYTES - 64 * 1024) {
       setFailure("tooLarge")
       setStatus("error")
+      track("form-error", {form: form.formName, reason: "too-large"})
       return
     }
 
@@ -195,10 +199,19 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
       if (!response.ok) throw new Error(String(response.status))
       storage.clear(storageKey)
       setStatus("booking")
-    } catch {
+      track("form-submit", {form: form.formName})
+    } catch (error) {
       setFailure("send")
       setStatus("error")
+      track("form-error", {form: form.formName, reason: error instanceof Error ? error.message : "unknown"})
     }
+  }
+
+  /** Reports the visitor's first answer on this form, once. */
+  function handleInput() {
+    if (tracked.current) return
+    tracked.current = true
+    track("form-start", {form: form.formName})
   }
 
   /** Next moves forward a page; on the last page it sends the form. */
@@ -378,12 +391,8 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
           )}
         </div>
       ) : (
-        <form key={page} name={form.formName} className={styles.panel} noValidate onSubmit={handleSubmit}>
-          <p hidden>
-            <label>
-              Leave this empty: <input ref={honeypot} name="bot-field" tabIndex={-1} autoComplete="off" />
-            </label>
-          </p>
+        <form key={page} name={form.formName} className={styles.panel} noValidate onInput={handleInput} onSubmit={handleSubmit}>
+          <Honeypot ref={honeypot} />
 
           <div className={styles.intro}>
             <h2 className={styles.heading}>{form.pages[page].label}</h2>
