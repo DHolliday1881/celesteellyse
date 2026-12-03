@@ -1,6 +1,6 @@
-import Link from "next/link"
 import type {CSSProperties} from "react"
 import type {ServiceGroup} from "@/content/site"
+import BookLink from "./BookLink"
 import styles from "./ServiceList.module.css"
 
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
@@ -65,13 +65,14 @@ export default function ServiceList({groups}: {groups: ServiceGroup[]}) {
                         <span className={styles.price}>{option.price}</span>
                         <span className={styles.duration}>{option.duration}</span>
                       </p>
-                      <Link
+                      <BookLink
+                        service={service.id}
                         href={option.url}
                         className={`button ${styles.book}`}
                         aria-label={`Book ${service.name}, ${option.duration}`}
                       >
                         Book
-                      </Link>
+                      </BookLink>
                     </div>
                   ))}
                 </div>
