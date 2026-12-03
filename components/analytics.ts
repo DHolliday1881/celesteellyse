@@ -1,4 +1,4 @@
-type AnalyticsEvent = "form-start" | "form-submit" | "form-error"
+type AnalyticsEvent = "book-click" | "form-start" | "form-submit" | "form-error"
 
 declare global {
   interface Window {
