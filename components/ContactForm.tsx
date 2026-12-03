@@ -2,6 +2,7 @@
 
 import {useId, useState, type FormEvent} from "react"
 import {brand, contact} from "@/content/site"
+import Honeypot from "./Honeypot"
 import styles from "./ContactForm.module.css"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -101,11 +102,7 @@ export default function ContactForm({
       <form name={contact.formName} className={styles.form} noValidate onInput={handleInput} onSubmit={handleSubmit}>
         <input type="hidden" name="form-name" value={contact.formName} />
         <input type="hidden" name="page" value={page} />
-        <p hidden>
-          <label>
-            Leave this empty: <input name="bot-field" tabIndex={-1} autoComplete="off" />
-          </label>
-        </p>
+        <Honeypot />
 
         <div className={styles.row}>
           <div className={styles.field}>

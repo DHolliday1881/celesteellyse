@@ -2,6 +2,7 @@
 
 import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from "react"
 import {booking, calLink, defaultAnswers, fieldNames, type IntakeField, type IntakeForm as Form, type SessionChoice} from "@/content/booking"
+import Honeypot, {HONEYPOT_FIELD} from "../Honeypot"
 import CalEmbed from "./CalEmbed"
 import {MAX_REQUEST_BYTES, preparePhoto, type PreparedPhoto} from "./photo"
 import styles from "./IntakeForm.module.css"
@@ -172,7 +173,7 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
   async function send() {
     const body = new FormData()
     body.append("form-name", form.formName)
-    body.append("bot-field", honeypot.current?.value ?? "")
+    body.append(HONEYPOT_FIELD, honeypot.current?.value ?? "")
     for (const field of inputs) {
       const photo = photos[field.name]
       if (field.kind === "photo") {
@@ -379,11 +380,7 @@ export default function IntakeForm({form, initialChoice}: {form: Form; initialCh
         </div>
       ) : (
         <form key={page} name={form.formName} className={styles.panel} noValidate onSubmit={handleSubmit}>
-          <p hidden>
-            <label>
-              Leave this empty: <input ref={honeypot} name="bot-field" tabIndex={-1} autoComplete="off" />
-            </label>
-          </p>
+          <Honeypot ref={honeypot} />
 
           <div className={styles.intro}>
             <h2 className={styles.heading}>{form.pages[page].label}</h2>
